@@ -1,5 +1,3 @@
-from conta import ContaSalario, ContaPoupanca
-
 class Cliente():
 
     # Construtor do cliente
@@ -18,6 +16,34 @@ class Cliente():
         self.email = email
 
     def adicionarconta(self, conta):
-        self.contas_cliente.append(conta)
+        if  conta not in self.contas_cliente:
+            self.contas_cliente.append(conta)
 
+    def remiover_onta(self, conta):
+        if conta in self.contas_cliente:
+            self.contas_cliente.remove(conta)
+
+    def get_contas(self):
+        return self.contas_cliente
+
+    def to_dict(self):
+        return {
+            "nome": self.nome,
+            "cpf": self.cpf,
+            "telefone": self.telefone,
+            "email": self.email,
+            "contas_cliente": [conta.to_dict() for conta in self.contas_cliente],
+        }
+
+    @classmethod
+    def from_dict(cls, dados):
+        from conta import Conta
+        cliente = cls(
+            nome=dados["nome"],
+            cpf=dados["cpf"],
+            telefone=dados["telefone"],
+            email=dados["email"],
+        )
+        cliente.contas_cliente = [Conta.from_dict(conta) for conta in dados.get("contas_cliente", [])]
+        return cliente  
     

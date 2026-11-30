@@ -4,13 +4,10 @@ from cliente import Cliente # Importar do arquivo "cliente" a classe "Cliente"
 
 class Conta(ABC):
     
-    def __init__(self, numero, agencia, saldo, cpf, nome, tipo):
+    def __init__(self, numero, agencia, saldo):
         self.numero = numero
+        self.saldo = saldo
         self.agencia = agencia
-        self.saldo = float(saldo)
-        self.cliente = Cliente(nome, cpf) 
-        self.tipo = tipo
-        self.titulares_extras = []
 
     @property
     def cpf(self):
@@ -31,69 +28,45 @@ class Conta(ABC):
 
         
     # --- INTEGRAÇÃO COM JSON ---
+
     def to_dict(self):
         """Converte o objeto Conta para um dicionário (para salvar no JSON)"""
         return {
-            "Conta": self.numero,
-            "Agencia": self.agencia,
-            "Saldo": self.saldo,
-            "CPF": self.cliente.cpf,
-            "Nome": self.cliente.nome,
-            "Tipo": self.tipo,
+            "numero": self.numero,
+            "saldo": self.saldo,
+            "agencia": self.agencia,
         }
     
     @classmethod
     def from_dict(cls, dados):
-        """Cria um objeto Conta a partir de um dicionário (vindo do JSON)"""
-        tipo = str(dados.get("Tipo", "")).strip().casefold()
-
-        classes = {
-            "corrente": ContaCorrente,
-            "salário": ContaSalario,
-            "salario": ContaSalario,
-            "poupança": ContaPoupanca,
-            "poupanca": ContaPoupanca,
+        tipo = dados.get("tipo")
+        
+        campos_comuns = {
+            "numero": dados["numero"],
+            "agencia": dados["agencia"],
+            "saldo": dados["saldo"],
         }
 
-        if tipo not in classes:
-            raise ValueError(f"Tipo de conta inválido no JSON: {tipo!r}")
-
-        classe_conta = classes[tipo]
-        return classe_conta(
-            numero=dados.get("Conta", dados.get("Numero da conta", "")),
-            agencia=dados.get("Agencia", ""),
-            saldo=dados.get("Saldo", 0.0),
-            cpf=dados.get("CPF", dados.get("Cpf", "")),
-            nome=dados.get("Nome", ""),
-        )
-
-def buscar_conta(numero_procurado, lista_contas_obj):
-    """Busca e retorna o objeto Conta que corresponde ao número"""
-    for conta in lista_contas_obj:
-        if conta.numero == numero_procurado:
+        if tipo == "ContaPoupanca":
+            conta = ContaPoupanca(**campos_comuns)
+            conta.taxa_rendimento = dados["taxaRendimento"]
             return conta
-    return None
 
-class ContaSalario(Conta):
-    def __init__(self, numero, agencia, saldo, cpf, nome):
-        super().__init__(numero, agencia, saldo, cpf, nome, tipo="Salário")  # Inicializa a lista de titulares extras como vazia
+        if tipo == "ContaCorrente":
+            conta = ContaCorrente(
+                **campos_comuns,
+                limite_cheque_especial=dados["limiteChequeEspecial"],
+                tarifa_mensal=dados["tarifaMensal"],
+            )
+            conta.chaves_pix = dados.get("chavesPix", [])
+            return conta
 
-    def depositar(self, valor):
-        return False, "Essa conta não aceita depósito"
-
-    def sacar(self, valor):
-        valor = float(valor)
-
-        if self.saldo < valor:
-            return False, "Saldo insuficiente. Informe um valor menor"
-        else:
-            self.saldo -= valor
-            return True, "Saque realizado com sucesso."
+        raise ValueError(f"Tipo de conta inválido no JSON: {tipo!r}")
 
 class ContaPoupanca(Conta):
-    def __init__(self, numero, agencia, saldo, cpf, nome):
-        super().__init__(numero, agencia, saldo, cpf, nome, tipo="poupança") 
-        self.rendimento = 0.01 # Inicializa a lista de titulares extras como vazia
+    def __init__(self, numero, agencia, saldo):
+        super().__init__(numero, agencia, saldo) 
+        self.taxa_rendimento = 0.01 # Inicializa a lista de titulares extras como vazia
 
     def depositar(self, valor):
         valor = float(valor)
@@ -102,22 +75,41 @@ class ContaPoupanca(Conta):
 
     def sacar(self, valor):
         valor = float(valor)
-        
         if self.saldo < valor:
             return False, "Saldo insuficiente. Informe um valor menor"
         else:
             self.saldo -= float(valor)
             return True, "Saque realizado com sucesso."
 
-    def calcular_rendimento(self):
-        """Calcula o rendimento da conta poupança"""
-        rendimento = self.saldo * self.rendimento
+    def aplicar_rendimento(self):
+        rendimento = self.saldo * self.taxa_rendimento
         self.saldo += rendimento
-        return rendimento
+
+    def consultar_projecao_rendimento(self, meses):
+        saldo_projetado = self.saldo
+        for _ in range(meses):
+            saldo_projetado += saldo_projetado * self.taxa_rendimento
+        return saldo_projetado
+
+    def regaste_total(self):
+        saldo_resgatado = self.saldo
+        self.saldo = 0.0
+        return saldo_resgatado
+
+    def to_dict(self):
+        return {
+            "tipo": "ContaPoupanca",
+            **super().to_dict(),
+            "taxaRendimento": self.taxa_rendimento,
+        }
+        
     
 class ContaCorrente(Conta):
-    def __init__(self, numero, agencia, saldo, cpf, nome):
-        super().__init__(numero, agencia, saldo, cpf, nome, tipo="corrente")
+    def __init__(self, numero, agencia, saldo, limite_cheque_especial, tarifa_mensal):
+        super().__init__(numero, agencia, saldo)
+        self.limite_cheque_especial = limite_cheque_especial
+        self.tarifa_mensal = tarifa_mensal
+        self.chaves_pix = []
 
     def depositar(self, valor):
         valor = float(valor)
@@ -128,7 +120,30 @@ class ContaCorrente(Conta):
         valor = float(valor)
 
         if valor > self.saldo:
-            return False, "Saldo insuficiente."
+            return False
 
         self.saldo -= valor
-        return True, "Saque realizado com sucesso."
+        return True
+
+    def cobrar_tarifa_mensal(self):
+        if self.saldo >= self.tarifa_mensal:
+            self.saldo -= self.tarifa_mensal
+            return True
+        else:
+            return False, "Saldo insuficiente para cobrar a tarifa mensal."
+
+    def cadastrar_chave_pix(self, chave):
+        if chave not in self.chaves_pix:
+            self.chaves_pix.append(chave)
+            return True, "Chave PIX cadastrada com sucesso."
+        else:
+            return False, "Chave PIX já cadastrada."
+
+    def to_dict(self):
+        return {
+            "tipo": "ContaCorrente",
+            **super().to_dict(),
+            "limiteChequeEspecial": self.limite_cheque_especial,
+            "tarifaMensal": self.tarifa_mensal,
+            "chavesPix": self.chaves_pix,
+        }
