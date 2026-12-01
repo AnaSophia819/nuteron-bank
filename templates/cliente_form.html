@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cadastrar cliente - Nuteron Bank</title>
+</head>
+<body>
+    <header>
+        <h1>Cadastrar cliente</h1>
+        <a href="{{ url_for('detalhe_agencia', agencia_numero=agencia.numero) }}">Voltar à agência</a>
+    </header>
+
+    <main>
+        <form action="{{ url_for('cadastrar', agencia_numero=agencia.numero) }}" method="post">
+            <p>
+                <label for="nome">Nome</label>
+                <input id="nome" name="nome" type="text" required>
+            </p>
+            <p>
+                <label for="cpf">CPF</label>
+                <input id="cpf" name="cpf" type="text" required>
+            </p>
+            <p>
+                <label for="telefone">Telefone</label>
+                <input id="telefone" name="telefone" type="tel" required>
+            </p>
+            <p>
+                <label for="email">E-mail</label>
+                <input id="email" name="email" type="email" required>
+            </p>
+            <button type="submit">Cadastrar cliente</button>
+        </form>
+    </main>
+</body>
+</html>

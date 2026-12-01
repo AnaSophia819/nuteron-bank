@@ -1,5 +1,6 @@
 from agencia import Agencia
 from cliente import Cliente
+import funcoes_auxiliares
 
 # Os teses foramescritos com auxílio de inteligencia artificial para fins de cunsulta e aprimoramento do código, não são 100% gerados por IA, utilizei apenas para corrigir erros e dar um empurrao inicial na escrita dos testes, mas a lógica e a implementação foram feitas por mim, com base no código do projeto. Ass: Teógenis
 
@@ -41,4 +42,20 @@ def test_agencia_serializar_e_deserializar_com_clientes():
     assert len(agencia_restaurada.clientes) == 1
     assert isinstance(agencia_restaurada.clientes[0], Cliente)
     assert agencia_restaurada.clientes[0].cpf == "123"
+
+
+def test_salvar_e_carregar_preserva_multiplas_agencias(tmp_path, monkeypatch):
+    arquivo = tmp_path / "agencias.json"
+    monkeypatch.setattr(funcoes_auxiliares, "ARQUIVO_DADOS", arquivo)
+
+    agencia_1 = criar_agencia()
+    agencia_2 = Agencia("5678", "Norte", "Rua Secundária, 200")
+    agencia_1.adicionar_cliente(Cliente("Ana", "123", "9999", "ana@email.com"))
+    agencia_2.adicionar_cliente(Cliente("Bia", "123", "8888", "bia@email.com"))
+
+    funcoes_auxiliares.salvar_agencias([agencia_1, agencia_2])
+    agencias_carregadas = funcoes_auxiliares.carregar_agencias()
+
+    assert [agencia.numero for agencia in agencias_carregadas] == ["1234", "5678"]
+    assert [agencia.clientes[0].nome for agencia in agencias_carregadas] == ["Ana", "Bia",]
 

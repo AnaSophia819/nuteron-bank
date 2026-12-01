@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nova conta - Nuteron Bank</title>
+</head>
+<body>
+    <header>
+        <h1>Abrir conta</h1>
+        <p>Cliente: {{ cliente.nome }} — CPF {{ cliente.cpf }}</p>
+        <a href="{{ url_for('detalhe_cliente', agencia_numero=agencia.numero, cpf=cliente.cpf) }}">Voltar ao cliente</a>
+    </header>
+
+    <main>
+        <form action="{{ url_for('nova_conta', agencia_numero=agencia.numero, cpf=cliente.cpf) }}" method="post">
+            <p>
+                <label for="numero">Número da conta</label>
+                <input id="numero" name="numero" type="text" required>
+            </p>
+            <p>
+                <label for="tipo">Tipo de conta</label>
+                <select id="tipo" name="tipo" required>
+                    {% for tipo in tipos_conta %}
+                        <option value="{{ tipo }}">
+                            {% if tipo == "corrente" %}Conta corrente{% else %}Conta poupança{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </p>
+            <p>
+                <label for="saldo">Saldo inicial</label>
+                <input id="saldo" name="saldo" type="number" min="0" step="0.01" required>
+            </p>
+            <fieldset>
+                <legend>Dados da conta corrente</legend>
+                <p>Preencha estes campos ao escolher conta corrente.</p>
+                <p>
+                    <label for="limite_cheque_especial">Limite do cheque especial</label>
+                    <input id="limite_cheque_especial" name="limite_cheque_especial" type="number" min="0" step="0.01">
+                </p>
+                <p>
+                    <label for="tarifa_mensal">Tarifa mensal</label>
+                    <input id="tarifa_mensal" name="tarifa_mensal" type="number" min="0" step="0.01">
+                </p>
+            </fieldset>
+            <button type="submit">Criar conta</button>
+        </form>
+    </main>
+</body>
+</html>

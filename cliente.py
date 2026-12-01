@@ -6,7 +6,7 @@ class Cliente():
         self.cpf = cpf
         self.telefone = telefone
         self.email = email
-        self.contas_cliente = []
+        self.contas = []
 
     # Atualizar cadastro do cliente
     def atualizarcadastro(self, nome, cpf, telefone, email):
@@ -16,15 +16,15 @@ class Cliente():
         self.email = email
 
     def adicionar_conta(self, conta):
-        if  conta not in self.contas_cliente:
-            self.contas_cliente.append(conta)
+        if  conta not in self.contas:
+            self.contas.append(conta)
 
     def remover_conta(self, conta):
-        if conta in self.contas_cliente:
-            self.contas_cliente.remove(conta)
+        if conta in self.contas:
+            self.contas.remove(conta)
 
     def get_contas(self):
-        return self.contas_cliente
+        return self.contas
 
     def to_dict(self):
         return {
@@ -32,7 +32,7 @@ class Cliente():
             "cpf": self.cpf,
             "telefone": self.telefone,
             "email": self.email,
-            "contas_cliente": [conta.to_dict() for conta in self.contas_cliente],
+            "contas": [conta.to_dict() for conta in self.contas],
         }
 
     @classmethod
@@ -44,6 +44,6 @@ class Cliente():
             telefone=dados["telefone"],
             email=dados["email"],
         )
-        cliente.contas_cliente = [Conta.from_dict(conta) for conta in dados.get("contas_cliente", [])]
+        cliente.contas = [Conta.from_dict(conta) for conta in dados.get("contas", [])]
         return cliente  
     

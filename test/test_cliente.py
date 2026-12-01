@@ -1,5 +1,5 @@
 from cliente import Cliente
-from conta import ContaPoupanca
+from conta import ContaPoupanca, ContaCorrente
 
 
 def criar_cliente():
@@ -32,7 +32,7 @@ def test_cliente_adicionar_conta_sem_duplicar():
     cliente.adicionar_conta(conta)
     cliente.adicionar_conta(conta)
 
-    assert cliente.contas_cliente == [conta]
+    assert cliente.contas == [conta]
 
 
 def test_cliente_remover_conta_existente():
@@ -43,7 +43,7 @@ def test_cliente_remover_conta_existente():
 
     cliente.remover_conta(conta)
 
-    assert cliente.contas_cliente == []
+    assert cliente.contas == []
 
 
 def test_cliente_remover_conta_inexistente():
@@ -53,7 +53,7 @@ def test_cliente_remover_conta_inexistente():
 
     cliente.remover_conta(conta)
 
-    assert cliente.contas_cliente == []
+    assert cliente.contas == []
 
 
 def test_cliente_obter_contas():
@@ -68,7 +68,7 @@ def test_cliente_obter_contas():
 def test_cliente_serializar_e_deserializar_com_contas():
     """Verifica se o cliente e suas contas podem ser restaurados"""
     cliente = criar_cliente()
-    cliente.adicionar_conta(ContaPoupanca("001", "1234", 100.0))
+    cliente.adicionar_conta(ContaCorrente("001", "1234", 100.0, 500.0, 10.0))
 
     cliente_restaurado = Cliente.from_dict(cliente.to_dict())
 
@@ -76,5 +76,5 @@ def test_cliente_serializar_e_deserializar_com_contas():
     assert cliente_restaurado.cpf == "123"
     assert cliente_restaurado.telefone == "9999"
     assert cliente_restaurado.email == "ana@email.com"
-    assert len(cliente_restaurado.contas_cliente) == 1
-    assert isinstance(cliente_restaurado.contas_cliente[0], ContaPoupanca)
+    assert len(cliente_restaurado.contas) == 1
+    assert isinstance(cliente_restaurado.contas[0], ContaCorrente)

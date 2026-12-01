@@ -3,22 +3,30 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Nuteron Bank</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>Agências - Nuteron Bank</title>
 </head>
 <body>
+    <header>
+        <h1>Nuteron Bank</h1>
+        <p>Selecione uma agência para acessar seus clientes e contas.</p>
+    </header>
 
-    <div class="container">
-        <h1>Nuteron Bank 🏦</h1>
-
-        <ul>
-            <li><a href="{{ url_for('cadastrar') }}">Cadastrar conta</a></li>
-            <li><a href="{{ url_for('depositar') }}">Depositar</a></li>
-            <li><a href="{{ url_for('sacar') }}">Sacar</a></li>
-            <li><a href="{{ url_for('relatorios') }}">Relatórios</a></li>
-            <li><a href="{{ url_for('titular_extra') }}">Novo titular</a></li>
-        </ul>
-    </div>
-
+    <main>
+        <h2>Agências</h2>
+        {% if agencias %}
+            <ul>
+                {% for agencia in agencias %}
+                    <li>
+                        <h3>{{ agencia.nome }} — Agência {{ agencia.numero }}</h3>
+                        <p>{{ agencia.endereco }}</p>
+                        <p>{{ agencia.clientes|length }} clientes</p>
+                        <a href="{{ url_for('detalhe_agencia', agencia_numero=agencia.numero) }}">Acessar agência</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Nenhuma agência cadastrada.</p>
+        {% endif %}
+    </main>
 </body>
 </html>

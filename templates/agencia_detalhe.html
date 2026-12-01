@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ agencia.nome }} - Nuteron Bank</title>
+</head>
+<body>
+    <header>
+        <h1>Nuteron Bank</h1>
+        <p>{{ agencia.nome }} — Agência {{ agencia.numero }}</p>
+        <p>{{ agencia.endereco }}</p>
+        <nav>
+            <a href="{{ url_for('index') }}">Todas as agências</a>
+            <a href="{{ url_for('cadastrar', agencia_numero=agencia.numero) }}">Cadastrar cliente</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>Clientes</h2>
+        {% if clientes %}
+            <ul>
+                {% for cliente in clientes %}
+                    <li>
+                        <a href="{{ url_for('detalhe_cliente', agencia_numero=agencia.numero, cpf=cliente.cpf) }}">
+                            {{ cliente.nome }} — CPF {{ cliente.cpf }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Ainda não há clientes cadastrados nesta agência.</p>
+        {% endif %}
+    </main>
+</body>
+</html>

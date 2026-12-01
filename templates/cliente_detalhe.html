@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ cliente.nome }} - Nuteron Bank</title>
+</head>
+<body>
+    <header>
+        <h1>{{ cliente.nome }}</h1>
+        <p>CPF: {{ cliente.cpf }}</p>
+        <p>Telefone: {{ cliente.telefone }}</p>
+        <p>E-mail: {{ cliente.email }}</p>
+        <nav>
+            <a href="{{ url_for('detalhe_agencia', agencia_numero=agencia.numero) }}">Voltar à agência</a>
+            <a href="{{ url_for('nova_conta', agencia_numero=agencia.numero, cpf=cliente.cpf) }}">Abrir conta</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>Contas</h2>
+        {% if contas %}
+            {% for conta in contas %}
+                <section>
+                    <h3>Conta {{ conta.numero }}</h3>
+                    <p>Agência: {{ conta.agencia }}</p>
+                    <p>Saldo: R$ {{ "%.2f"|format(conta.saldo) }}</p>
+
+                    {% if conta.taxa_rendimento is defined %}
+                        <p>Tipo: Poupança</p>
+                        <p>Taxa de rendimento: {{ "%.2f"|format(conta.taxa_rendimento * 100) }}%</p>
+                    {% else %}
+                        <p>Tipo: Conta corrente</p>
+                        <p>Limite do cheque especial: R$ {{ "%.2f"|format(conta.limite_cheque_especial) }}</p>
+                        <p>Tarifa mensal: R$ {{ "%.2f"|format(conta.tarifa_mensal) }}</p>
+                    {% endif %}
+
+                    {% if conta.chaves_pix is defined %}
+                        {% if conta.chaves_pix %}
+                            <p>Chaves PIX: {{ conta.chaves_pix|join(", ") }}</p>
+                        {% else %}
+                            <p>Nenhuma chave PIX cadastrada.</p>
+                        {% endif %}
+                        <form action="{{ url_for('cadastrar_chave_pix', agencia_numero=agencia.numero, cpf=cliente.cpf, numero=conta.numero) }}" method="post">
+                            <label for="chave-pix-{{ loop.index }}">Cadastrar chave PIX</label>
+                            <input id="chave-pix-{{ loop.index }}" name="chave" type="text" required>
+                            <button type="submit">Cadastrar chave PIX</button>
+                        </form>
+                    {% endif %}
+
+                    <form action="{{ url_for('depositar', agencia_numero=agencia.numero, cpf=cliente.cpf, numero=conta.numero) }}" method="post">
+                        <label for="deposito-{{ loop.index }}">Valor para depósito</label>
+                        <input id="deposito-{{ loop.index }}" name="valor" type="number" min="0.01" step="0.01" required>
+                        <button type="submit">Depositar</button>
+                    </form>
+
+                    <form action="{{ url_for('sacar', agencia_numero=agencia.numero, cpf=cliente.cpf, numero=conta.numero) }}" method="post">
+                        <label for="saque-{{ loop.index }}">Valor para saque</label>
+                        <input id="saque-{{ loop.index }}" name="valor" type="number" min="0.01" step="0.01" required>
+                        <button type="submit">Sacar</button>
+                    </form>
+
+                    <form action="{{ url_for('enviar_pix', agencia_numero=agencia.numero, cpf=cliente.cpf, numero=conta.numero) }}" method="post">
+                        <label for="chave-destino-{{ loop.index }}">Chave PIX de destino</label>
+                        <input id="chave-destino-{{ loop.index }}" name="chave_destino" type="text" required>
+                        <label for="valor-pix-{{ loop.index }}">Valor do PIX</label>
+                        <input id="valor-pix-{{ loop.index }}" name="valor" type="number" min="0.01" step="0.01" required>
+                        <button type="submit">Enviar PIX</button>
+                    </form>
+
+                    <h4>Histórico de transações</h4>
+                    {% if conta.transacoes %}
+                        <ul>
+                            {% for transacao in conta.transacoes|reverse %}
+                                <li>
+                                    {{ transacao.data }} —
+                                    {{ transacao.tipo|replace("_", " ")|capitalize }} —
+                                    R$ {{ "%.2f"|format(transacao.valor) }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>Nenhuma transação registrada.</p>
+                    {% endif %}
+                </section>
+            {% endfor %}
+        {% else %}
+            <p>Este cliente ainda não possui contas.</p>
+        {% endif %}
+    </main>
+</body>
+</html>

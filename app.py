@@ -1,12 +1,9 @@
 from flask import Flask, request, render_template, url_for, redirect
-from funcoes_auxiliares import carregar_agencia, salvar_agencia, encontrar_cliente, encontrar_conta
-from conta import Conta
-from agencia import Agencia
+from funcoes_auxiliares import (carregar_agencias, salvar_agencias, encontrar_agencia, encontrar_cliente, encontrar_conta, encontrar_contas_com_chave_pix,)
 from cliente import Cliente
-from conta import ContaCorrente, ContaPoupanca
+from conta import ContaPoupanca, ContaCorrente
 
 app = Flask(__name__)
-
 
 
 
@@ -15,14 +12,29 @@ def pagina_erro(mensagem, status=400):
 
 @app.route('/')
 def index():
-    agencia = carregar_agencia()
-    return render_template("index.html", agencia=agencia, clientes=agencia.clientes)
+    agencias = carregar_agencias()
+    return render_template("index.html", agencias=agencias)
 
 
-@app.route('/clientes/novo', methods=['GET', 'POST'])
-def cadastrar():
+@app.route("/agencias/<agencia_numero>")
+def detalhe_agencia(agencia_numero):
+    agencias = carregar_agencias()
+    agencia = encontrar_agencia(agencias, agencia_numero)
+    if agencia is None:
+        return pagina_erro("Agência não encontrada.", 404)
+
+    return render_template("agencia_detalhe.html", agencia=agencia, clientes=agencia.clientes)
+
+
+@app.route('/agencias/<agencia_numero>/clientes/novo', methods=['GET', 'POST'])
+def cadastrar(agencia_numero):
+    agencias = carregar_agencias()
+    agencia = encontrar_agencia(agencias, agencia_numero)
+    if agencia is None:
+        return pagina_erro("Agência não encontrada.", 404)
+
     if request.method == "GET":
-            return render_template("cliente_form.html")
+        return render_template("cliente_form.html", agencia=agencia)
     
     nome = request.form.get("nome", "").strip()
     cpf = request.form.get("cpf", "").strip()
@@ -32,34 +44,41 @@ def cadastrar():
     if not all((nome, cpf, telefone, email)):
         return pagina_erro("Preencha nome, CPF, telefone e e-mail.")
     
-    agencia = carregar_agencia()
     if encontrar_cliente(agencia, cpf):
         return pagina_erro("Já existe um cliente cadastrado com esse CPF.")
     
-    agencia.adicionarCliente(Cliente(nome, cpf, telefone, email))
-    salvar_agencia(agencia)
-    return redirect(url_for("index"))
+    agencia.adicionar_cliente(Cliente(nome, cpf, telefone, email))
+    salvar_agencias(agencias)
+    return redirect(url_for("detalhe_agencia", agencia_numero=agencia_numero))
 
 
-@app.route("/clientes/<cpf>")
-def detalhe_cliente(cpf):
-    agencia = carregar_agencia()
+@app.route("/agencias/<agencia_numero>/clientes/<cpf>")
+def detalhe_cliente(agencia_numero, cpf):
+    agencias = carregar_agencias()
+    agencia = encontrar_agencia(agencias, agencia_numero)
+    if agencia is None:
+        return pagina_erro("Agência não encontrada.", 404)
+
     cliente = encontrar_cliente(agencia, cpf)
     if cliente is None:
         return pagina_erro("Cliente não encontrado.", 404)
 
-    return render_template("cliente_detalhe.html", agencia=agencia, cliente=cliente, contas=cliente.contas_cliente)
+    return render_template("cliente_detalhe.html", agencia=agencia, cliente=cliente, contas=cliente.contas,)
 
 
-@app.route("/clientes/<cpf>/contas/nova", methods=["GET", "POST"])
-def nova_conta(cpf):
-    agencia = carregar_agencia()
+@app.route("/agencias/<agencia_numero>/clientes/<cpf>/contas/nova", methods=["GET", "POST"])
+def nova_conta(agencia_numero, cpf):
+    agencias = carregar_agencias()
+    agencia = encontrar_agencia(agencias, agencia_numero)
+    if agencia is None:
+        return pagina_erro("Agência não encontrada.", 404)
+
     cliente = encontrar_cliente(agencia, cpf)
     if cliente is None:
         return pagina_erro("Cliente não encontrado.", 404)
 
     if request.method == "GET":
-        return render_template("conta_form.html", cliente=cliente, tipos_conta=("corrente", "poupanca"),)
+        return render_template("conta_form.html", agencia=agencia, cliente=cliente, tipos_conta=("corrente", "poupanca"),)
 
     numero = request.form.get("numero", "").strip()
     tipo = request.form.get("tipo", "").strip().casefold()
@@ -91,14 +110,18 @@ def nova_conta(cpf):
     except ValueError:
         return pagina_erro("Saldo, limite e tarifa devem ser números válidos.")
 
-    cliente.adicionarconta(conta)
-    salvar_agencia(agencia)
-    return redirect(url_for("detalhe_cliente", cpf=cpf))
+    cliente.adicionar_conta(conta)
+    salvar_agencias(agencias)
+    return redirect(url_for("detalhe_cliente", agencia_numero=agencia_numero, cpf=cpf))
 
 
 #função feita com auxilio de inteligencia artificial para estruturar e evitar multiplos html, mas a lógica e implementação foram feitas por mim. Ass: Teógenis
-def movimentar_conta(cpf, numero, operacao):
-    agencia = carregar_agencia()
+def movimentar_conta(agencia_numero, cpf, numero, operacao):
+    agencias = carregar_agencias()
+    agencia = encontrar_agencia(agencias, agencia_numero)
+    if agencia is None:
+        return pagina_erro("Agência não encontrada.", 404)
+
     cliente = encontrar_cliente(agencia, cpf)
     if cliente is None:
         return pagina_erro("Cliente não encontrado.", 404)
@@ -120,18 +143,97 @@ def movimentar_conta(cpf, numero, operacao):
     elif not conta.sacar(valor):
         return pagina_erro("Saldo insuficiente para realizar o saque.")
 
-    salvar_agencia(agencia)
-    return redirect(url_for("detalhe_cliente", cpf=cpf))
+    salvar_agencias(agencias)
+    return redirect(url_for("detalhe_cliente", agencia_numero=agencia_numero, cpf=cpf))
 
 
-@app.route("/clientes/<cpf>/contas/<numero>/depositar", methods=["POST"],)
-def depositar(cpf, numero):
-    return movimentar_conta(cpf, numero, "depositar")
+@app.route("/agencias/<agencia_numero>/clientes/<cpf>/contas/<numero>/depositar", methods=["POST"])
+def depositar(agencia_numero, cpf, numero):
+    return movimentar_conta(agencia_numero, cpf, numero, "depositar")
 
 
-@app.route("/clientes/<cpf>/contas/<numero>/sacar", methods=["POST"],)
-def sacar(cpf, numero):
-    return movimentar_conta(cpf, numero, "sacar")
+@app.route("/agencias/<agencia_numero>/clientes/<cpf>/contas/<numero>/sacar", methods=["POST"])
+def sacar(agencia_numero, cpf, numero):
+    return movimentar_conta(agencia_numero, cpf, numero, "sacar")
+
+
+@app.route("/agencias/<agencia_numero>/clientes/<cpf>/contas/<numero>/pix", methods=["POST"])
+def cadastrar_chave_pix(agencia_numero, cpf, numero):
+    agencias = carregar_agencias()
+    agencia = encontrar_agencia(agencias, agencia_numero)
+    if agencia is None:
+        return pagina_erro("Agência não encontrada.", 404)
+
+    cliente = encontrar_cliente(agencia, cpf)
+    if cliente is None:
+        return pagina_erro("Cliente não encontrado.", 404)
+
+    conta = encontrar_conta(cliente, numero)
+    if conta is None:
+        return pagina_erro("Conta não encontrada.", 404)
+
+    if not isinstance(conta, ContaCorrente):
+        return pagina_erro("Chaves PIX só podem ser cadastradas em contas poupança.")
+
+    chave = request.form.get("chave", "").strip()
+    if not chave:
+        return pagina_erro("Informe uma chave PIX.")
+
+    if any(outra_conta is not conta for outra_conta in encontrar_contas_com_chave_pix(agencias, chave)):
+        return pagina_erro("Esta chave PIX já está cadastrada em outra conta.")
+
+    if not conta.cadastrar_chave_pix(chave):
+        return pagina_erro("Esta chave PIX já está cadastrada nesta conta.")
+
+    salvar_agencias(agencias)
+    return redirect(url_for("detalhe_cliente", agencia_numero=agencia_numero, cpf=cpf))
+
+
+@app.route("/agencias/<agencia_numero>/clientes/<cpf>/contas/<numero>/pix/enviar", methods=["POST"])
+def enviar_pix(agencia_numero, cpf, numero):
+    agencias = carregar_agencias()
+    agencia = encontrar_agencia(agencias, agencia_numero)
+    if agencia is None:
+        return pagina_erro("Agência não encontrada.", 404)
+
+    cliente = encontrar_cliente(agencia, cpf)
+
+    if cliente is None:
+        return pagina_erro("Cliente não encontrado.", 404)
+
+    conta_origem = encontrar_conta(cliente, numero)
+    if conta_origem is None:
+        return pagina_erro("Conta de origem não encontrada.", 404)
+
+    chave_destino = request.form.get("chave_destino", "").strip()
+    
+    if not chave_destino:
+        return pagina_erro("Informe a chave PIX de destino.")
+
+    try:
+        valor = float(request.form.get("valor", ""))
+    except ValueError:
+        return pagina_erro("Informe um valor numérico.")
+
+    if valor <= 0:
+        return pagina_erro("O valor do PIX deve ser maior que zero.")
+
+    contas_destino = encontrar_contas_com_chave_pix(agencias, chave_destino)
+
+    if not contas_destino:
+        return pagina_erro("Não foi encontrada uma conta para essa chave PIX.")
+    if len(contas_destino) > 1:
+        return pagina_erro("A chave PIX está vinculada a mais de uma conta.")
+
+    conta_destino = contas_destino[0]
+    if conta_destino is conta_origem:
+        return pagina_erro("Não é possível transferir PIX para a mesma conta.")
+
+    if not conta_origem.transferir_pix(conta_destino, valor):
+        return pagina_erro("Saldo insuficiente para realizar o PIX.")
+
+    salvar_agencias(agencias)
+    return redirect(url_for("detalhe_cliente", agencia_numero=agencia_numero, cpf=cpf))
 
 
 if __name__ == "__main__":
