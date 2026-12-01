@@ -29,7 +29,7 @@ def test_conta_poupanca_depositar():
 
     resultado = conta.depositar("50")
 
-    assert resultado == (True, "Depósito realizado com sucesso")
+    assert resultado is None
     assert conta.saldo == 150.0
 
 
@@ -39,7 +39,7 @@ def test_conta_poupanca_sacar_com_saldo_suficiente():
 
     resultado = conta.sacar(40)
 
-    assert resultado == (True, "Saque realizado com sucesso.")
+    assert resultado is True
     assert conta.saldo == 60.0
 
 
@@ -49,7 +49,7 @@ def test_conta_poupanca_sacar_com_saldo_insuficiente():
 
     resultado = conta.sacar(150)
 
-    assert resultado == (False, "Saldo insuficiente. Informe um valor menor")
+    assert resultado is False
     assert conta.saldo == 100.0
 
 
@@ -76,7 +76,7 @@ def test_conta_poupanca_resgate_total():
     """Verifica se regaste_total retorna o saldo e zera a conta"""
     conta = criar_conta_poupanca(saldo=125.0)
 
-    saldo_resgatado = conta.regaste_total()
+    saldo_resgatado = conta.resgate_total()
 
     assert saldo_resgatado == 125.0
     assert conta.saldo == 0.0
@@ -102,7 +102,7 @@ def test_conta_corrente_depositar():
 
     resultado = conta.depositar("25")
 
-    assert resultado == (True, "Depósito realizado com sucesso.")
+    assert resultado is None
     assert conta.saldo == 125.0
 
 
@@ -142,10 +142,7 @@ def test_conta_corrente_cobrar_tarifa_com_saldo_insuficiente():
 
     resultado = conta.cobrar_tarifa_mensal()
 
-    assert resultado == (
-        False,
-        "Saldo insuficiente para cobrar a tarifa mensal.",
-    )
+    assert resultado == (False)
     assert conta.saldo == 5.0
 
 

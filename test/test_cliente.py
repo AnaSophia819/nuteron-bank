@@ -29,8 +29,8 @@ def test_cliente_adicionar_conta_sem_duplicar():
     cliente = criar_cliente()
     conta = ContaPoupanca("001", "1234", 100.0)
 
-    cliente.adicionarconta(conta)
-    cliente.adicionarconta(conta)
+    cliente.adicionar_conta(conta)
+    cliente.adicionar_conta(conta)
 
     assert cliente.contas_cliente == [conta]
 
@@ -39,9 +39,9 @@ def test_cliente_remover_conta_existente():
     """Verifica se remiover_onta remove uma conta já cadastrada"""
     cliente = criar_cliente()
     conta = ContaPoupanca("001", "1234", 100.0)
-    cliente.adicionarconta(conta)
+    cliente.adicionar_conta(conta)
 
-    cliente.remiover_onta(conta)
+    cliente.remover_conta(conta)
 
     assert cliente.contas_cliente == []
 
@@ -51,7 +51,7 @@ def test_cliente_remover_conta_inexistente():
     cliente = criar_cliente()
     conta = ContaPoupanca("001", "1234", 100.0)
 
-    cliente.remiover_onta(conta)
+    cliente.remover_conta(conta)
 
     assert cliente.contas_cliente == []
 
@@ -60,7 +60,7 @@ def test_cliente_obter_contas():
     """Verifica se get_contas retorna a lista cadastrada do cliente"""
     cliente = criar_cliente()
     conta = ContaPoupanca("001", "1234", 100.0)
-    cliente.adicionarconta(conta)
+    cliente.adicionar_conta(conta)
 
     assert cliente.get_contas() == [conta]
 
@@ -68,7 +68,7 @@ def test_cliente_obter_contas():
 def test_cliente_serializar_e_deserializar_com_contas():
     """Verifica se o cliente e suas contas podem ser restaurados"""
     cliente = criar_cliente()
-    cliente.adicionarconta(ContaPoupanca("001", "1234", 100.0))
+    cliente.adicionar_conta(ContaPoupanca("001", "1234", 100.0))
 
     cliente_restaurado = Cliente.from_dict(cliente.to_dict())
 

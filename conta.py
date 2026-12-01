@@ -1,6 +1,4 @@
-from abc import ABC, abstractmethod
-from json_comandos import salvar_lista # Importar do arquivo de comandos do json a função "salvar_lista" 
-from cliente import Cliente # Importar do arquivo "cliente" a classe "Cliente"
+from abc import ABC, abstractmethod # Importar do arquivo "cliente" a classe "Cliente"
 
 class Conta(ABC):
     
@@ -8,15 +6,6 @@ class Conta(ABC):
         self.numero = numero
         self.saldo = saldo
         self.agencia = agencia
-
-    @property
-    def cpf(self):
-        return self.cliente.cpf
-
-    @property
-    def nome(self):
-        return self.cliente.nome
-
 
     @abstractmethod
     def depositar(self, valor):
@@ -26,7 +15,6 @@ class Conta(ABC):
     def sacar(self, valor):
         pass
 
-        
     # --- INTEGRAÇÃO COM JSON ---
 
     def to_dict(self):
@@ -63,23 +51,23 @@ class Conta(ABC):
 
         raise ValueError(f"Tipo de conta inválido no JSON: {tipo!r}")
 
+
 class ContaPoupanca(Conta):
     def __init__(self, numero, agencia, saldo):
         super().__init__(numero, agencia, saldo) 
-        self.taxa_rendimento = 0.01 # Inicializa a lista de titulares extras como vazia
+        self.taxa_rendimento = 0.01 
 
     def depositar(self, valor):
         valor = float(valor)
         self.saldo += valor
-        return True, "Depósito realizado com sucesso"
 
     def sacar(self, valor):
         valor = float(valor)
         if self.saldo < valor:
-            return False, "Saldo insuficiente. Informe um valor menor"
-        else:
-            self.saldo -= float(valor)
-            return True, "Saque realizado com sucesso."
+            return False
+
+        self.saldo -= valor
+        return True
 
     def aplicar_rendimento(self):
         rendimento = self.saldo * self.taxa_rendimento
@@ -91,7 +79,7 @@ class ContaPoupanca(Conta):
             saldo_projetado += saldo_projetado * self.taxa_rendimento
         return saldo_projetado
 
-    def regaste_total(self):
+    def resgate_total(self):
         saldo_resgatado = self.saldo
         self.saldo = 0.0
         return saldo_resgatado
@@ -114,7 +102,6 @@ class ContaCorrente(Conta):
     def depositar(self, valor):
         valor = float(valor)
         self.saldo += valor
-        return True, "Depósito realizado com sucesso."
 
     def sacar(self, valor):
         valor = float(valor)
@@ -130,7 +117,7 @@ class ContaCorrente(Conta):
             self.saldo -= self.tarifa_mensal
             return True
         else:
-            return False, "Saldo insuficiente para cobrar a tarifa mensal."
+            return False
 
     def cadastrar_chave_pix(self, chave):
         if chave not in self.chaves_pix:

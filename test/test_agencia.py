@@ -13,8 +13,8 @@ def test_agencia_adicionar_cliente_sem_duplicar():
     agencia = criar_agencia()
     cliente = Cliente("Ana", "123", "9999", "ana@email.com")
 
-    agencia.adicionarCliente(cliente)
-    agencia.adicionarCliente(cliente)
+    agencia.adicionar_cliente(cliente)
+    agencia.adicionar_cliente(cliente)
 
     assert agencia.clientes == [cliente]
 
@@ -23,15 +23,15 @@ def test_agencia_obter_clientes():
     """Verifica se getCliente retorna a lista de clientes cadastrados"""
     agencia = criar_agencia()
     cliente = Cliente("Ana", "123", "9999", "ana@email.com")
-    agencia.adicionarCliente(cliente)
+    agencia.adicionar_cliente(cliente)
 
-    assert agencia.getCliente() == [cliente]
+    assert agencia.get_clientes() == [cliente]
 
 
 def test_agencia_serializar_e_deserializar_com_clientes():
     """Verifica se os dados da agência e seus clientes podem ser restaurados"""
     agencia = criar_agencia()
-    agencia.adicionarCliente(Cliente("Ana", "123", "9999", "ana@email.com"))
+    agencia.adicionar_cliente(Cliente("Ana", "123", "9999", "ana@email.com"))
 
     agencia_restaurada = Agencia.from_dict(agencia.to_dict())
 

@@ -15,11 +15,11 @@ class Cliente():
         self.telefone = telefone
         self.email = email
 
-    def adicionarconta(self, conta):
+    def adicionar_conta(self, conta):
         if  conta not in self.contas_cliente:
             self.contas_cliente.append(conta)
 
-    def remiover_onta(self, conta):
+    def remover_conta(self, conta):
         if conta in self.contas_cliente:
             self.contas_cliente.remove(conta)
 

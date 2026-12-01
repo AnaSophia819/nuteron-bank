@@ -8,11 +8,11 @@ class Agencia:
         self.endereco = endereco
         self.clientes = []
 
-    def adicionarCliente(self, cliente):
+    def adicionar_cliente(self, cliente):
         if cliente not in self.clientes:
             self.clientes.append(cliente)
 
-    def getCliente(self):
+    def get_clientes(self):
         return self.clientes
 
     def to_dict(self):
