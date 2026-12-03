@@ -10,10 +10,28 @@ app = Flask(__name__)
 def pagina_erro(mensagem, status=400):
     return render_template("erro.html", mensagem=mensagem), status
 
-@app.route('/')
+@app.route("/", methods=["GET", "POST"])
 def index():
+    if request.method == "GET":
+        return render_template("index.html")
+
     agencias = carregar_agencias()
-    return render_template("index.html", agencias=agencias)
+    agencia_numero = request.form.get("agencia_numero", "").strip()
+    cpf = request.form.get("cpf", "").strip()
+
+    if not agencia_numero or not cpf:
+        return pagina_erro("Informe o número da agência e o CPF.")
+
+    agencia = encontrar_agencia(agencias, agencia_numero)
+    if agencia is None:
+        return pagina_erro("Agência não encontrada.", 404)
+
+    cliente = encontrar_cliente(agencia, cpf)
+    if cliente is None:
+        return pagina_erro("Cliente não encontrado nesta agência.", 404)
+
+    return redirect(url_for("detalhe_cliente", agencia_numero=agencia.numero, cpf=cliente.cpf))
+
 
 
 @app.route("/agencias/<agencia_numero>")
