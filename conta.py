@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod 
+from transacao import Transacao
 from datetime import date #importa a classe date do módulo datetime para lidar com datas
 
 class Conta(ABC):
@@ -18,45 +19,8 @@ class Conta(ABC):
         pass
 
     def registrar_transacao(self, tipo, valor, data_transacao=None):
-        tipo = tipo.strip().upper()
-        valor = float(valor)
-        tipos_validos = {
-            "SAQUE",
-            "DEPOSITO",
-            "PAGAMENTO",
-            "PIX_RECEBIDO",
-            "PIX_ENVIADO",
-        }
-        if tipo not in tipos_validos:
-            raise ValueError(f"Tipo de transação inválido: {tipo}")
-        if valor <= 0:
-            raise ValueError("O valor da transação deve ser maior que zero.")
+        self.transacoes.append(Transacao(tipo, valor, data_transacao or date.today().isoformat()))
 
-        self.transacoes.append({
-            "tipo": tipo,
-            "valor": valor,
-            "data": data_transacao or date.today().isoformat(),
-        })
-
-    
-    def transferir_pix(self, conta_destino, valor):
-        if not isinstance(conta_destino, Conta):
-            raise TypeError("A conta de destino deve ser uma conta bancária.")
-        if conta_destino is self:
-            raise ValueError("Não é possível transferir PIX para a mesma conta.")
-
-        valor = float(valor)
-        if valor <= 0:
-            raise ValueError("O valor do PIX deve ser maior que zero.")
-        if self.saldo < valor:
-            return False
-
-        data_transacao = date.today().isoformat()
-        self.saldo -= valor
-        conta_destino.saldo += valor
-        self.registrar_transacao("PIX_ENVIADO", valor, data_transacao)
-        conta_destino.registrar_transacao("PIX_RECEBIDO", valor, data_transacao)
-        return True
 
     # --- INTEGRAÇÃO COM JSON ---
 
@@ -92,10 +56,7 @@ class Conta(ABC):
 
         if isinstance(conta, ContaCorrente):
             conta.chaves_pix = dados.get("chavesPix", [])
-        conta.transacoes = [
-            {**transacao, "tipo": transacao["tipo"].strip().upper()}
-            for transacao in dados.get("transacoes", [])
-        ]
+        conta.transacoes = [Transacao.from_dict(transacao) for transacao in dados.get("transacoes", [])]
         return conta
 
 
@@ -145,7 +106,7 @@ class ContaPoupanca(Conta):
             "tipo": "ContaPoupanca",
             **super().to_dict(),
             "taxaRendimento": self.taxa_rendimento,
-            "transacoes": self.transacoes,
+            "transacoes": [transacao.to_dict() for transacao in self.transacoes],
         }
         
     
@@ -196,6 +157,25 @@ class ContaCorrente(Conta):
             else:
                 return False
 
+    def transferir_pix(self, conta_destino, valor):
+            if not isinstance(conta_destino, Conta):
+                raise TypeError("A conta de destino deve ser uma conta bancária.")
+            if conta_destino is self:
+                raise ValueError("Não é possível transferir PIX para a mesma conta.")
+    
+            valor = float(valor)
+            if valor <= 0:
+                raise ValueError("O valor do PIX deve ser maior que zero.")
+            if self.saldo < valor:
+                return False
+    
+            data_transacao = date.today().isoformat()
+            self.saldo -= valor
+            conta_destino.saldo += valor
+            self.registrar_transacao("PIX_ENVIADO", valor, data_transacao)
+            conta_destino.registrar_transacao("PIX_RECEBIDO", valor, data_transacao)
+            return True
+
     def to_dict(self):
         return {
             "tipo": "ContaCorrente",
@@ -203,5 +183,5 @@ class ContaCorrente(Conta):
             "limiteChequeEspecial": self.limite_cheque_especial,
             "tarifaMensal": self.tarifa_mensal,
             "chavesPix": self.chaves_pix,
-            "transacoes": self.transacoes,
+            "transacoes": [transacao.to_dict() for transacao in self.transacoes],
         }
