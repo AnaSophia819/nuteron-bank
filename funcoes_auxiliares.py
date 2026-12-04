@@ -53,3 +53,42 @@ def encontrar_conta(cliente, numero):
 
 def encontrar_contas_com_chave_pix(agencias, chave):
     return [conta for agencia in agencias for cliente in agencia.clientes for conta in cliente.contas if isinstance(conta, ContaCorrente) and chave in conta.chaves_pix]
+
+def gerar_dashboard_admin(agencias):
+    todos_clientes = []
+    todas_contas = []
+
+    for agencia in agencias:
+        for cliente in agencia.clientes:
+            todos_clientes.append({
+                "cliente": cliente,
+                "agencia": agencia,
+            })
+            for conta in cliente.contas:
+                todas_contas.append({
+                    "conta": conta,
+                    "cliente": cliente,
+                    "agencia": agencia,
+                    "tipo": "Poupança" if hasattr(conta, "taxa_rendimento") else "Corrente",
+                })
+
+    contas_positivas = [item for item in todas_contas if item["conta"].saldo > 0]
+    saldo_total = sum(item["conta"].saldo for item in todas_contas)
+    total_contas = len(todas_contas)
+    saldo_medio = saldo_total / total_contas if total_contas > 0 else 0.0
+
+    maior_item = max(todas_contas, key=lambda item: item["conta"].saldo) if todas_contas else None
+    menor_item = min(todas_contas, key=lambda item: item["conta"].saldo) if todas_contas else None
+
+    return {
+        "total_clientes": len(todos_clientes),
+        "total_contas": total_contas,
+        "saldo_total": saldo_total,
+        "saldo_medio": saldo_medio,
+        "maior_saldo": maior_item["conta"].saldo if maior_item else 0.0,
+        "maior_item": maior_item,
+        "menor_saldo": menor_item["conta"].saldo if menor_item else 0.0,
+        "menor_item": menor_item,
+        "todos_clientes": todos_clientes,
+        "contas_positivas": contas_positivas,
+    }

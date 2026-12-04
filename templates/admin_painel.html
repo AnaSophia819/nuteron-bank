@@ -8,27 +8,120 @@
 </head>
 <body>
     <header>
-        <h1>Painel Administrativo</h1>
-        <p>Gerenciamento de agências e clientes do Nuteron Bank.</p>
-        <a href="{{ url_for('admin_logout') }}">Sair do modo admin</a>
+        <h1>Painel Administrativo — Nuteron Bank</h1>
+        <p>Análise financeira e gerenciamento geral do banco.</p>
+        <nav>
+            <a href="{{ url_for('cadastrar') }}">Cadastrar novo cliente</a>
+            <a href="{{ url_for('admin_logout') }}">Sair do modo admin</a>
+        </nav>
     </header>
 
     <main>
-        <h2>Agências cadastradas</h2>
-        {% if agencias %}
-            <ul>
-                {% for agencia in agencias %}
-                    <li>
-                        <h3>{{ agencia.nome }} — Agência {{ agencia.numero }}</h3>
-                        <p>{{ agencia.endereco }}</p>
-                        <p>{{ agencia.clientes|length }} clientes</p>
-                        <a href="{{ url_for('admin_detalhe_agencia', agencia_numero=agencia.numero) }}">Ver clientes</a>
-                    </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p>Nenhuma agência cadastrada.</p>
-        {% endif %}
+        <section>
+            <h2>Dashboard Financeiro</h2>
+            <div class="dashboard-grid">
+                <article>
+                    <h3>Total de Clientes</h3>
+                    <p><strong>{{ dashboard.total_clientes }}</strong></p>
+                </article>
+
+                <article>
+                    <h3>Total de Contas</h3>
+                    <p><strong>{{ dashboard.total_contas }}</strong></p>
+                </article>
+
+                <article>
+                    <h3>Saldo Total do Banco</h3>
+                    <p><strong>R$ {{ "%.2f"|format(dashboard.saldo_total) }}</strong></p>
+                </article>
+
+                <article>
+                    <h3>Saldo Médio</h3>
+                    <p><strong>R$ {{ "%.2f"|format(dashboard.saldo_medio) }}</strong></p>
+                </article>
+
+                <article>
+                    <h3>Maior Saldo</h3>
+                    <p><strong>R$ {{ "%.2f"|format(dashboard.maior_saldo) }}</strong></p>
+                    {% if dashboard.maior_item %}
+                        <small>Conta {{ dashboard.maior_item.conta.numero }} — {{ dashboard.maior_item.cliente.nome }}</small>
+                    {% endif %}
+                </article>
+
+                <article>
+                    <h3>Menor Saldo</h3>
+                    <p><strong>R$ {{ "%.2f"|format(dashboard.menor_saldo) }}</strong></p>
+                    {% if dashboard.menor_item %}
+                        <small>Conta {{ dashboard.menor_item.conta.numero }} — {{ dashboard.menor_item.cliente.nome }}</small>
+                    {% endif %}
+                </article>
+            </div>
+        </section>
+
+        <section>
+            <h2>Contas com Saldo Positivo ({{ dashboard.contas_positivas|length }})</h2>
+            {% if dashboard.contas_positivas %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Conta</th>
+                            <th>Tipo</th>
+                            <th>Titular</th>
+                            <th>Agência</th>
+                            <th>Saldo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in dashboard.contas_positivas %}
+                            <tr>
+                                <td>{{ item.conta.numero }}</td>
+                                <td>{{ item.tipo }}</td>
+                                <td>{{ item.cliente.nome }}</td>
+                                <td>{{ item.agencia.numero }}</td>
+                                <td>R$ {{ "%.2f"|format(item.conta.saldo) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>Nenhuma conta com saldo positivo no momento.</p>
+            {% endif %}
+        </section>
+
+        <section>
+            <h2>Agências Cadastradas ({{ agencias|length }})</h2>
+            {% if agencias %}
+                <ul>
+                    {% for agencia in agencias %}
+                        <li>
+                            <strong>{{ agencia.nome }} — Agência {{ agencia.numero }}</strong>
+                            ({{ agencia.endereco }} — {{ agencia.clientes|length }} clientes)
+                            <a href="{{ url_for('admin_detalhe_agencia', agencia_numero=agencia.numero) }}">Ver agência</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>Nenhuma agência cadastrada.</p>
+            {% endif %}
+        </section>
+
+        <section>
+            <h2>Todos os Clientes ({{ dashboard.total_clientes }})</h2>
+            {% if dashboard.todos_clientes %}
+                <ul>
+                    {% for item in dashboard.todos_clientes %}
+                        <li>
+                            <a href="{{ url_for('detalhe_cliente', agencia_numero=item.agencia.numero, cpf=item.cliente.cpf) }}">
+                                {{ item.cliente.nome }}
+                            </a>
+                            — CPF: {{ item.cliente.cpf }} | Agência: {{ item.agencia.numero }} ({{ item.agencia.nome }}) | Contas: {{ item.cliente.contas|length }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>Nenhum cliente cadastrado no banco.</p>
+            {% endif %}
+        </section>
     </main>
 </body>
 </html>

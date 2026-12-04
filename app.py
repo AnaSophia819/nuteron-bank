@@ -1,5 +1,5 @@
 from flask import Flask, request, render_template, url_for, redirect, session
-from funcoes_auxiliares import (carregar_agencias, salvar_agencias, encontrar_agencia, encontrar_cliente, encontrar_conta, encontrar_contas_com_chave_pix,)
+from funcoes_auxiliares import (carregar_agencias, salvar_agencias, encontrar_agencia, encontrar_cliente, encontrar_conta, encontrar_contas_com_chave_pix, gerar_dashboard_admin)
 from cliente import Cliente
 from conta import ContaPoupanca, ContaCorrente
 
@@ -266,7 +266,8 @@ def admin_painel():
         return redirect(url_for("admin_login"))
 
     agencias = carregar_agencias()
-    return render_template("admin_painel.html", agencias=agencias)
+    dashboard = gerar_dashboard_admin(agencias)
+    return render_template("admin_painel.html", agencias=agencias, dashboard=dashboard)
 
 @app.route("/admin/agencias/<agencia_numero>")
 def admin_detalhe_agencia(agencia_numero):
