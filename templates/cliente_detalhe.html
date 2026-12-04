@@ -13,7 +13,7 @@
         <p>Telefone: {{ cliente.telefone }}</p>
         <p>E-mail: {{ cliente.email }}</p>
         <nav>
-            <a href="{{ url_for('detalhe_agencia', agencia_numero=agencia.numero) }}">Voltar à agência</a>
+            <a href="{{ url_for('index') }}">Sair da conta</a>
             <a href="{{ url_for('nova_conta', agencia_numero=agencia.numero, cpf=cliente.cpf) }}">Abrir conta</a>
         </nav>
     </header>

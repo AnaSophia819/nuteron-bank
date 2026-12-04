@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login Admin - Nuteron Bank</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Nuteron Bank</h1>
+        <p>Área restrita para administradores.</p>
+    </header>
+
+    <main>
+        <form method="POST" action="{{ url_for('admin_login') }}">
+            <h2>Acesso Administrativo</h2>
+
+            <div class="form-group">
+                <label for="usuario">Usuário</label>
+                <input id="usuario" name="usuario" type="text" required>
+            </div>
+
+            <div class="form-group">
+                <label for="senha">Senha</label>
+                <input id="senha" name="senha" type="password" required>
+            </div>
+
+            <button type="submit">Entrar no painel</button>
+            <a class="btn-secondary" href="{{ url_for('index') }}">Voltar para o banco</a>
+        </form>
+    </main>
+</body>
+</html>

@@ -1,11 +1,13 @@
-from flask import Flask, request, render_template, url_for, redirect
+from flask import Flask, request, render_template, url_for, redirect, session
 from funcoes_auxiliares import (carregar_agencias, salvar_agencias, encontrar_agencia, encontrar_cliente, encontrar_conta, encontrar_contas_com_chave_pix,)
 from cliente import Cliente
 from conta import ContaPoupanca, ContaCorrente
 
 app = Flask(__name__)
+app.secret_key = "chave-secreta-nuteron-bank"
 
-
+ADMIN_USUARIO = "admin"
+ADMIN_SENHA = "1234"
 
 def pagina_erro(mensagem, status=400):
     return render_template("erro.html", mensagem=mensagem), status
@@ -32,42 +34,32 @@ def index():
 
     return redirect(url_for("detalhe_cliente", agencia_numero=agencia.numero, cpf=cliente.cpf))
 
-
-
-@app.route("/agencias/<agencia_numero>")
-def detalhe_agencia(agencia_numero):
-    agencias = carregar_agencias()
-    agencia = encontrar_agencia(agencias, agencia_numero)
-    if agencia is None:
-        return pagina_erro("Agência não encontrada.", 404)
-
-    return render_template("agencia_detalhe.html", agencia=agencia, clientes=agencia.clientes)
-
-
-@app.route('/agencias/<agencia_numero>/clientes/novo', methods=['GET', 'POST'])
-def cadastrar(agencia_numero):
-    agencias = carregar_agencias()
-    agencia = encontrar_agencia(agencias, agencia_numero)
-    if agencia is None:
-        return pagina_erro("Agência não encontrada.", 404)
-
+@app.route("/clientes/novo", methods=["GET", "POST"])
+def cadastrar():
     if request.method == "GET":
-        return render_template("cliente_form.html", agencia=agencia)
-    
+        return render_template("cliente_form.html")
+
+    agencias = carregar_agencias()
+    agencia_numero = request.form.get("agencia_numero", "").strip()
     nome = request.form.get("nome", "").strip()
     cpf = request.form.get("cpf", "").strip()
     telefone = request.form.get("telefone", "").strip()
     email = request.form.get("email", "").strip()
-    
-    if not all((nome, cpf, telefone, email)):
-        return pagina_erro("Preencha nome, CPF, telefone e e-mail.")
-    
+
+    if not all((agencia_numero, nome, cpf, telefone, email)):
+        return pagina_erro("Preencha agência, nome, cpf, telefone e e-mail.")
+
+    agencia = encontrar_agencia(agencias, agencia_numero)
+    if agencia is None:
+        return pagina_erro("Agência não encontrada.", 404)
+
     if encontrar_cliente(agencia, cpf):
         return pagina_erro("Já existe um cliente cadastrado com esse CPF.")
-    
-    agencia.adicionar_cliente(Cliente(nome, cpf, telefone, email))
+
+    agencia.adicionar_cliente(Cliente(nome,cpf,telefone,email))
     salvar_agencias(agencias)
-    return redirect(url_for("detalhe_agencia", agencia_numero=agencia_numero))
+
+    return redirect(url_for("detalhe_cliente", agencia_numero=agencia.numero, cpf=cpf))
 
 
 @app.route("/agencias/<agencia_numero>/clientes/<cpf>")
@@ -215,7 +207,6 @@ def enviar_pix(agencia_numero, cpf, numero):
         return pagina_erro("Agência não encontrada.", 404)
 
     cliente = encontrar_cliente(agencia, cpf)
-
     if cliente is None:
         return pagina_erro("Cliente não encontrado.", 404)
 
@@ -224,7 +215,6 @@ def enviar_pix(agencia_numero, cpf, numero):
         return pagina_erro("Conta de origem não encontrada.", 404)
 
     chave_destino = request.form.get("chave_destino", "").strip()
-    
     if not chave_destino:
         return pagina_erro("Informe a chave PIX de destino.")
 
@@ -253,6 +243,47 @@ def enviar_pix(agencia_numero, cpf, numero):
     salvar_agencias(agencias)
     return redirect(url_for("detalhe_cliente", agencia_numero=agencia_numero, cpf=cpf))
 
+# Área do administrador
+# Aprendendo a usar o session
+
+@app.route("/adm/login", methods=["GET", "POST"])
+def admin_login():
+    if request.method == "GET":
+        return render_template("admin_login.html")
+
+    usuario = request.form.get("usuario", "").strip()
+    senha = request.form.get("senha", "").strip()
+
+    if usuario == ADMIN_USUARIO and senha == ADMIN_SENHA:
+        session["is_admin"] = True
+        return redirect(url_for("admin_painel"))
+
+    return pagina_erro("Usuário ou senha de adminstrador inválidos.", 401)
+
+@app.route("/admin")
+def admin_painel():
+    if not session.get("is_admin"):
+        return redirect(url_for("admin_login"))
+
+    agencias = carregar_agencias()
+    return render_template("admin_painel.html", agencias=agencias)
+
+@app.route("/admin/agencias/<agencia_numero>")
+def admin_detalhe_agencia(agencia_numero):
+    if not session.get("is_admin"):
+        return redirect(url_for("admin_login"))
+
+    agencias = carregar_agencias()
+    agencia = encontrar_agencia(agencias, agencia_numero)
+    if agencia is None:
+        return pagina_erro("Agência não encontrada.", 404)
+
+    return render_template("agencia_detalhe.html", agencia=agencia, clientes=agencia.clientes)
+
+@app.route("/admin/logout")
+def admin_logout():
+    session.pop("is_admin", None)
+    return redirect(url_for("index"))
 
 if __name__ == "__main__":
     app.run(debug=True, host="127.0.0.1", port=5000)

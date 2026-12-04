@@ -3,17 +3,18 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ agencia.nome }} - Nuteron Bank</title>
+    <title>{{ agencia.nome }} - Admin Nuteron Bank</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <header>
-        <h1>Nuteron Bank</h1>
+        <h1>Nuteron Bank — Admin</h1>
         <p>{{ agencia.nome }} — Agência {{ agencia.numero }}</p>
         <p>{{ agencia.endereco }}</p>
         <nav>
-            <a href="{{ url_for('index') }}">Todas as agências</a>
-            <a href="{{ url_for('cadastrar', agencia_numero=agencia.numero) }}">Cadastrar cliente</a>
+            <a href="{{ url_for('admin_painel') }}">Todas as agências</a>
+            <a href="{{ url_for('cadastrar') }}">Cadastrar cliente</a>
+            <a href="{{ url_for('admin_logout') }}">Sair do admin</a>
         </nav>
     </header>
 
