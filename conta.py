@@ -44,7 +44,7 @@ class Conta(ABC):
 
         if tipo == "ContaPoupanca":
             conta = ContaPoupanca(**campos_comuns)
-            conta.taxa_rendimento = dados["taxaRendimento"]
+            conta.taxa_rendimento = dados.get("taxaRendimento", 0.01)
         elif tipo == "ContaCorrente":
             conta = ContaCorrente(
                 **campos_comuns,
@@ -87,6 +87,8 @@ class ContaPoupanca(Conta):
     def aplicar_rendimento(self):
         rendimento = self.saldo * self.taxa_rendimento
         self.saldo += rendimento
+        if rendimento > 0:
+            self.registrar_transacao("RENDIMENTO", rendimento)
 
     def consultar_projecao_rendimento(self, meses):
         saldo_projetado = self.saldo

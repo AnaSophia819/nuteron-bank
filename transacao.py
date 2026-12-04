@@ -7,6 +7,9 @@ class Transacao:
         "PAGAMENTO",
         "PIX_RECEBIDO",
         "PIX_ENVIADO",
+        "RENDIMENTO",
+        "TARIFA",
+        "TRANSFERENCIA"
     }
 
     def __init__(self, tipo, valor, data=None):
