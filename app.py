@@ -2,6 +2,7 @@ from flask import Flask, request, render_template, url_for, redirect, session
 from funcoes_auxiliares import (carregar_agencias, salvar_agencias, encontrar_agencia, encontrar_cliente, encontrar_conta, encontrar_contas_com_chave_pix, gerar_dashboard_admin)
 from cliente import Cliente
 from conta import ContaPoupanca, ContaCorrente
+from graficos import plot_dashboard_agencia, plot_dashboard_banco, plot_dashboard_cliente
 
 app = Flask(__name__)
 app.secret_key = "chave-secreta-nuteron-bank"
@@ -73,7 +74,15 @@ def detalhe_cliente(agencia_numero, cpf):
     if cliente is None:
         return pagina_erro("Cliente não encontrado.", 404)
 
-    return render_template("cliente_detalhe.html", agencia=agencia, cliente=cliente, contas=cliente.contas,)
+    graficos = plot_dashboard_cliente(cliente)
+    return render_template(
+        "cliente_detalhe.html",
+        agencia=agencia,
+        cliente=cliente,
+        contas=cliente.contas,
+        graficos=graficos,
+        titulo_graficos="Meus gráficos",
+    )
 
 
 @app.route("/agencias/<agencia_numero>/clientes/<cpf>/contas/nova", methods=["GET", "POST"])
@@ -267,7 +276,14 @@ def admin_painel():
 
     agencias = carregar_agencias()
     dashboard = gerar_dashboard_admin(agencias)
-    return render_template("admin_painel.html", agencias=agencias, dashboard=dashboard)
+    graficos = plot_dashboard_banco(agencias)
+    return render_template(
+        "admin_painel.html",
+        agencias=agencias,
+        dashboard=dashboard,
+        graficos=graficos,
+        titulo_graficos="Gráficos do banco",
+    )
 
 @app.route("/admin/agencias/<agencia_numero>")
 def admin_detalhe_agencia(agencia_numero):
@@ -279,7 +295,14 @@ def admin_detalhe_agencia(agencia_numero):
     if agencia is None:
         return pagina_erro("Agência não encontrada.", 404)
 
-    return render_template("agencia_detalhe.html", agencia=agencia, clientes=agencia.clientes)
+    graficos = plot_dashboard_agencia(agencia)
+    return render_template(
+        "agencia_detalhe.html",
+        agencia=agencia,
+        clientes=agencia.clientes,
+        graficos=graficos,
+        titulo_graficos="Gráficos da agência",
+    )
 
 @app.route("/admin/logout")
 def admin_logout():

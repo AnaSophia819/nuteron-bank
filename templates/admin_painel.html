@@ -58,6 +58,8 @@
             </div>
         </section>
 
+        {% include "graficos.html" %}
+
         <section>
             <h2>Contas com Saldo Positivo ({{ dashboard.contas_positivas|length }})</h2>
             {% if dashboard.contas_positivas %}

@@ -1,0 +1,21 @@
+<section>
+    <h2>{{ titulo_graficos }}</h2>
+    {% if graficos.tem_saldos_positivos %}
+        {{ graficos.distribuicao|safe }}
+    {% elif graficos.tem_contas %}
+        <p>Não há saldos positivos para comparar.</p>
+    {% else %}
+        <p>Não há contas para exibir gráficos.</p>
+    {% endif %}
+    {% if graficos.tem_transacoes %}
+        {{ graficos.movimentacao|safe }}
+        {{ graficos.evolucao|safe }}
+        {% if graficos.tendencia %}
+            {{ graficos.tendencia|safe }}
+        {% endif %}
+        <p>{{ graficos.diagnostico_tendencia }}</p>
+        <p>O saldo histórico é estimado a partir dos saldos atuais e das transações registradas.</p>
+    {% else %}
+        <p>Não há transações registradas para exibir movimentação ou tendência.</p>
+    {% endif %}
+</section>
