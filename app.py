@@ -1,5 +1,5 @@
 from flask import Flask, request, render_template, url_for, redirect, session
-from funcoes_auxiliares import (carregar_agencias, salvar_agencias, encontrar_agencia, encontrar_cliente, encontrar_conta, encontrar_contas_com_chave_pix, gerar_dashboard_admin)
+from funcoes_auxiliares import (carregar_agencias, salvar_agencias, encontrar_agencia, encontrar_cliente, encontrar_conta, encontrar_contas_com_chave_pix, gerar_dashboard_admin, validar_cpf)
 from cliente import Cliente
 from conta import ContaPoupanca, ContaCorrente
 from graficos import plot_dashboard_agencia, plot_dashboard_banco, plot_dashboard_cliente
@@ -56,6 +56,9 @@ def cadastrar():
 
     if encontrar_cliente(agencia, cpf):
         return pagina_erro("Já existe um cliente cadastrado com esse CPF.")
+
+    if not validar_cpf(cpf):
+        return pagina_erro("CPF inválido. Verifique os dígitos informados.", 400)
 
     agencia.adicionar_cliente(Cliente(nome,cpf,telefone,email))
     salvar_agencias(agencias)

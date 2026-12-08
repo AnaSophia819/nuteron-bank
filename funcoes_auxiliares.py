@@ -92,3 +92,29 @@ def gerar_dashboard_admin(agencias):
         "todos_clientes": todos_clientes,
         "contas_positivas": contas_positivas,
     }
+
+def validar_cpf(cpf: str) -> bool:
+    # Mantém apenas os caracteres numéricos
+    cpf_limpo = "".join(c for c in str(cpf) if c.isdigit())
+
+    # Verifica se tem 11 dígitos e se não é uma sequência repetida (ex: 111.111.111-11)
+    if len(cpf_limpo) != 11 or cpf_limpo == cpf_limpo[0] * 11:
+        return False
+
+    # Cálculo do 1º dígito verificador: multiplique os 9 primeiros dígitos pelos pesos 10, 9, 8, 7, 6, 5, 4, 3, 2 e some tudo. Pegue o resto da divisão dessa soma por 11. Se o resto for menor que 2, o dígito é 0; caso contrário, é 11 - resto.
+    soma_1 = sum(int(cpf_limpo[i]) * (10 - i) for i in range(9))
+    resto = soma_1 % 11
+    if resto < 2:
+        digito_1 = 0
+    else:
+        digito_1 = 11 - resto
+
+    # Cálculo do 2º dígito verificador: multiplique os 9 primeiros dígitos junto com o 1º dígito encontrado pelos pesos 11, 10, 9, 8, 7, 6, 5, 4, 3, 2 e some tudo. Pegue o resto da divisão por 11: se for menor que 2, o dígito é 0; senão, é 11 - resto.
+    soma_2 = sum(int(cpf_limpo[i]) * (11 - i) for i in range(10))
+    resto_2 = soma_2 % 11
+    if resto_2 < 2:
+        digito_2 = 0
+    else:
+        digito_2 = 11 - resto_2
+
+    return digito_1 == int(cpf_limpo[9]) and digito_2 == int(cpf_limpo[10])
