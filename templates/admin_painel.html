@@ -61,6 +61,56 @@
         {% include "graficos.html" %}
 
         <section>
+            <h2>Agências Cadastradas ({{ agencias|length }})</h2>
+            {% if agencias %}
+                <ul>
+                    {% for agencia in agencias %}
+                        <li>
+                            <a href="{{ url_for('admin_detalhe_agencia', agencia_numero=agencia.numero) }}">
+                                {{ agencia.nome }} — Agência {{ agencia.numero }}
+                            </a>
+                            ({{ agencia.endereco }} — {{ agencia.clientes|length }} clientes)
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>Nenhuma agência cadastrada.</p>
+            {% endif %}
+        </section>
+
+        <section>
+            <h2>Clientes Cadastrados ({{ dashboard.total_clientes }})</h2>
+            {% if dashboard.todos_clientes %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>CPF</th>
+                            <th>Agência</th>
+                            <th>Contas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in dashboard.todos_clientes %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('detalhe_cliente', agencia_numero=item.agencia.numero, cpf=item.cliente.cpf) }}">
+                                        {{ item.cliente.nome }}
+                                    </a>
+                                </td>
+                                <td>{{ item.cliente.cpf }}</td>
+                                <td>{{ item.agencia.numero }} — {{ item.agencia.nome }}</td>
+                                <td>{{ item.cliente.contas|length }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>Nenhum cliente cadastrado no banco.</p>
+            {% endif %}
+        </section>
+
+        <section>
             <h2>Contas com Saldo Positivo ({{ dashboard.contas_positivas|length }})</h2>
             {% if dashboard.contas_positivas %}
                 <table>
@@ -87,41 +137,6 @@
                 </table>
             {% else %}
                 <p>Nenhuma conta com saldo positivo no momento.</p>
-            {% endif %}
-        </section>
-
-        <section>
-            <h2>Agências Cadastradas ({{ agencias|length }})</h2>
-            {% if agencias %}
-                <ul>
-                    {% for agencia in agencias %}
-                        <li>
-                            <strong>{{ agencia.nome }} — Agência {{ agencia.numero }}</strong>
-                            ({{ agencia.endereco }} — {{ agencia.clientes|length }} clientes)
-                            <a href="{{ url_for('admin_detalhe_agencia', agencia_numero=agencia.numero) }}">Ver agência</a>
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% else %}
-                <p>Nenhuma agência cadastrada.</p>
-            {% endif %}
-        </section>
-
-        <section>
-            <h2>Todos os Clientes ({{ dashboard.total_clientes }})</h2>
-            {% if dashboard.todos_clientes %}
-                <ul>
-                    {% for item in dashboard.todos_clientes %}
-                        <li>
-                            <a href="{{ url_for('detalhe_cliente', agencia_numero=item.agencia.numero, cpf=item.cliente.cpf) }}">
-                                {{ item.cliente.nome }}
-                            </a>
-                            — CPF: {{ item.cliente.cpf }} | Agência: {{ item.agencia.numero }} ({{ item.agencia.nome }}) | Contas: {{ item.cliente.contas|length }}
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% else %}
-                <p>Nenhum cliente cadastrado no banco.</p>
             {% endif %}
         </section>
     </main>
