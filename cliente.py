@@ -15,17 +15,21 @@ class Cliente():
         self.telefone = telefone
         self.email = email
 
+    # Adiciona uma nova conta ao cliente, evitando duplicidade na lista
     def adicionar_conta(self, conta):
         if  conta not in self.contas:
             self.contas.append(conta)
 
+    # Remove uma conta vinculada ao cliente, caso ela exista na lista
     def remover_conta(self, conta):
         if conta in self.contas:
             self.contas.remove(conta)
 
+    # Retorna as contas do cliente
     def get_contas(self):
         return self.contas
 
+    # Converte o objeto Cliente e suas contas em um dicionário para salvar no JSON
     def to_dict(self):
         return {
             "nome": self.nome,
@@ -35,6 +39,7 @@ class Cliente():
             "contas": [conta.to_dict() for conta in self.contas],
         }
 
+    # Reconstrói uma instância de Cliente (e suas contas) a partir de um dicionário do JSON
     @classmethod
     def from_dict(cls, dados):
         from conta import Conta

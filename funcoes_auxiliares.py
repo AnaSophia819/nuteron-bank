@@ -3,8 +3,10 @@ from pathlib import Path
 from agencia import Agencia
 from conta import ContaCorrente
 
+# Define o caminho completo do arquivo JSON na mesma pasta onde este script está localizado
 ARQUIVO_DADOS = Path(__file__).with_name("dados_bancarios.json")
 
+# Cria e retorna uma agência padrão caso o arquivo de dados ainda não exista
 def nova_agencia():
     return Agencia("001", "Agência Exemplo", "Endereço não informado")
 
@@ -15,12 +17,14 @@ def salvar_agencias(agencias):
 
 # função feita com auxilio de intekigencia artificial
 def carregar_agencias():
+    # Se o arquivo ainda não existir, inicia o sistema com uma agência padrão
     if not ARQUIVO_DADOS.exists():
         return [nova_agencia()]
 
     with ARQUIVO_DADOS.open("r", encoding="utf-8") as arquivo:
         dados = json.load(arquivo)
 
+    # Aceita tanto um único objeto de agência (dict) quanto uma lista de agências (list)
     if isinstance(dados, dict):
         registros = [dados]
     elif isinstance(dados, list):
@@ -28,9 +32,11 @@ def carregar_agencias():
     else:
         raise ValueError("O arquivo de dados deve conter um objeto ou uma lista de agências.")
 
+    # Garante que todos os elementos dentro da lista sejam dicionários válidos
     if not all(isinstance(registro, dict) for registro in registros):
         raise ValueError("Cada registro do arquivo de dados deve ser um objeto de agência.")
 
+    # Reconstrói os objetos Agencia e verifica se existem números de agência duplicados
     agencias = [Agencia.from_dict(registro) for registro in registros]
     numeros = [agencia.numero for agencia in agencias]
     if len(numeros) != len(set(numeros)):
@@ -38,6 +44,9 @@ def carregar_agencias():
 
     return agencias
 
+#-----------------------------------------
+#      FUNÇÕES DE BUSCA NO SISTEMA
+# ----------------------------------------
 
 def encontrar_agencia(agencias, numero):
     return next((agencia for agencia in agencias if agencia.numero == numero), None)
@@ -54,10 +63,15 @@ def encontrar_conta(cliente, numero):
 def encontrar_contas_com_chave_pix(agencias, chave):
     return [conta for agencia in agencias for cliente in agencia.clientes for conta in cliente.contas if isinstance(conta, ContaCorrente) and chave in conta.chaves_pix]
 
+#----------------------------------------------
+#    MÉTRICAS ADMINISTRATIVAS E VALIDAÇÕES
+# ---------------------------------------------
+
 def gerar_dashboard_admin(agencias):
     todos_clientes = []
     todas_contas = []
 
+    # Percorre a hierarquia completa (Agência -> Cliente -> Conta) para reunir todos os registros
     for agencia in agencias:
         for cliente in agencia.clientes:
             todos_clientes.append({
@@ -72,11 +86,13 @@ def gerar_dashboard_admin(agencias):
                     "tipo": "Poupança" if hasattr(conta, "taxa_rendimento") else "Corrente",
                 })
 
+    # Filtra apenas as contas com saldo maior que zero e calcula os totalizadores
     contas_positivas = [item for item in todas_contas if item["conta"].saldo > 0]
     saldo_total = sum(item["conta"].saldo for item in todas_contas)
     total_contas = len(todas_contas)
     saldo_medio = saldo_total / total_contas if total_contas > 0 else 0.0
 
+    # Identifica as contas com o maior e o menor saldo (evita erro se não houver nenhuma conta)
     maior_item = max(todas_contas, key=lambda item: item["conta"].saldo) if todas_contas else None
     menor_item = min(todas_contas, key=lambda item: item["conta"].saldo) if todas_contas else None
 

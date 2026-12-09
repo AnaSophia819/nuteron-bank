@@ -1,19 +1,24 @@
+# # Bibliotecas para manipulação numérica e gráficos
 import numpy as np
 import pandas as pd
 import plotly.express as px
 import statsmodels.api as sm
 
+# Importa a classe ContaPoupanca do arquivo conta.py
 from conta import ContaPoupanca
 
-
+# Conjuntos que classificam cada tipo de movimentação
 TIPOS_ENTRADA = {"DEPOSITO", "PIX_RECEBIDO", "RENDIMENTO"}
 TIPOS_SAIDA = {"SAQUE", "PAGAMENTO", "PIX_ENVIADO", "TARIFA", "TRANSFERENCIA"}
 
-
+# -----------------------------------------------------
+#   EXTRAÇÃO E PREPARAÇÃO DOS DADOS (PANDAS / NUMPY)
+# ------------------------------------------------------
 def contas_da_agencia(agencia):
+    # Faz uma única lista de todas as contas de todos os clientes de uma agência
     return [conta for cliente in agencia.clientes for conta in cliente.contas]
 
-
+# 
 def obter_transacoes(contas):
     registros = [
         {
