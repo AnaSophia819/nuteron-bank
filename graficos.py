@@ -14,14 +14,17 @@ TIPOS_SAIDA = {"SAQUE", "PAGAMENTO", "PIX_ENVIADO", "TARIFA", "TRANSFERENCIA"}
 # -----------------------------------------------------
 #   EXTRAÇÃO E PREPARAÇÃO DOS DADOS (PANDAS / NUMPY)
 # ------------------------------------------------------
+
+#Reúne as contas de todos os clientes vinculados a uma agência
 def contas_da_agencia(agencia):
     # Faz uma única lista de todas as contas de todos os clientes de uma agência
     return [conta for cliente in agencia.clientes for conta in cliente.contas]
 
-# 
+# Converte o histórico das contas em um DataFrame com dados das transações para análise dos gráficos
 def obter_transacoes(contas):
     registros = [
         {
+            #Padroniza a data para operações de agrupamento e ordenação
             "data": pd.to_datetime(transacao.data),
             "tipo": transacao.tipo,
             "valor": float(transacao.valor),}
@@ -33,6 +36,7 @@ def obter_transacoes(contas):
 def adicionar_natureza(transacoes):
     tipos_conhecidos = TIPOS_ENTRADA | TIPOS_SAIDA
     tipos_desconhecidos = set(transacoes["tipo"]) - tipos_conhecidos
+    #Interrompe a análise se houver tipos sem classificação definida
     if tipos_desconhecidos:
         raise ValueError(
             "Não foi possível classificar os tipos de transação: "
@@ -51,17 +55,20 @@ def adicionar_natureza(transacoes):
     return resultado
 
 
+#Estima a evolução diária do saldo usando o saldo atual e o histórico de movimentações
 def evolucao_saldo(contas, transacoes):
     movimentacoes = adicionar_natureza(transacoes)
     saldo_atual = sum(float(conta.saldo) for conta in contas)
     saldo_inicial_estimado = saldo_atual - sum(movimentacoes["impacto"])
     
+    #Soma o impacto de todas as movimentações feitas em cada data
     evolucao = (movimentacoes.groupby("data", as_index=False)["impacto"].sum().sort_values("data"))
     
     evolucao["saldo_total"] = (saldo_inicial_estimado + evolucao["impacto"].cumsum())
     return evolucao
 
 
+#Cria um gráfico de pizza com os saldos positivos agrupados por tipo de conta
 def plot_distribuicao_contas(contas):
     saldos = pd.DataFrame(
         [
@@ -89,6 +96,7 @@ def plot_distribuicao_contas(contas):
     )
 
 
+#Compara mensalmente os valores de entradas e saídas das contas
 def plot_movimentacao_mensal(contas):
     transacoes = obter_transacoes(contas)
     if transacoes.empty:
@@ -110,6 +118,7 @@ def plot_movimentacao_mensal(contas):
     )
 
 
+#Mostra a evolução estimada do saldo total ao longo das datas com transações
 def plot_evolucao_temporal(contas):
     contas = list(contas)
     transacoes = obter_transacoes(contas)
@@ -128,6 +137,7 @@ def plot_evolucao_temporal(contas):
     )
 
 
+#Calcula a tendência dos saldos e prepara o gráfico correspondente
 def plot_tendencia_saldo(contas):
     contas = list(contas)
     transacoes = obter_transacoes(contas)
@@ -140,6 +150,7 @@ def plot_tendencia_saldo(contas):
         return None, "A tendência precisa de movimentações em pelo menos dois dias."
 
     matriz = sm.add_constant(dias["dias_desde_inicio"].to_numpy())
+    #Ajusta uma reta aos saldos registrados para identificar a tendência
     resultado = sm.OLS(dias["saldo_total"].to_numpy(), matriz).fit()
     inclinacao = float(resultado.params[1])
     if inclinacao > 0:
@@ -172,11 +183,13 @@ def plot_dashboard(contas):
         "evolucao": plot_evolucao_temporal(contas),
     }
     figuras["tendencia"], diagnostico = plot_tendencia_saldo(contas)
+    #Mantém apenas os gráficos que têm dados disponíveis para exibição
     figuras = {nome: figura for nome, figura in figuras.items() if figura is not None}
 
     graficos_html = {}
     for nome, figura in figuras.items():
         figura.update_layout(height=380)
+        #Inclui os recursos do Plotly apenas no primeiro gráfico
         graficos_html[nome] = figura.to_html(
             full_html=False,
             default_height="380px",
@@ -207,14 +220,17 @@ def plot_dashboard(contas):
     }
 
 
+#Combina as contas de todas as agências para montar o painel do banco
 def plot_dashboard_banco(agencias):
     contas = [conta for agencia in agencias for conta in contas_da_agencia(agencia)]
     return plot_dashboard(contas)
 
 
+#Monta o painel usando somente as contas da agência informada
 def plot_dashboard_agencia(agencia):
     return plot_dashboard(contas_da_agencia(agencia))
 
 
+#Monta o painel usando somente as contas do cliente informado
 def plot_dashboard_cliente(cliente):
     return plot_dashboard(cliente.contas)
